@@ -54,8 +54,9 @@ namespace MonoMod.Core.Platforms
         /// <para>Some methods have multiple underlying method handles which may be relevant. This method returns only the "normal" one.</para>
         /// </remarks>
         /// <param name="method">The method to get the handle of.</param>
+        /// <param name="tryCompile">if the method should be compiled.</param>
         /// <returns>The <see cref="RuntimeMethodHandle"/> of the normal underlying method.</returns>
-        RuntimeMethodHandle GetMethodHandle(MethodBase method);
+        RuntimeMethodHandle GetMethodHandle(MethodBase method, bool tryCompile = true);
 
         /// <summary>
         /// Gets the <see cref="MethodAbiFlags"/> for a given <see cref="MethodBase"/>, optionally specifying a specific
@@ -120,6 +121,19 @@ namespace MonoMod.Core.Platforms
         /// MUST be a valid <see cref="RuntimeMethodHandle"/> corresponding to <paramref name="method"/> if it is specified.</param>
         /// <returns>A pointer to the real entrypoint of the method.</returns>
         IntPtr GetMethodEntryPoint(MethodBase method, RuntimeMethodHandle handle = default);
+
+        /// <summary>
+        /// Gets a entrypoint of the provided method.
+        /// </summary>
+        /// <remarks>
+        /// <para>Compared to <see cref="IRuntime.GetMethodEntryPoint"/>, its return value is simply used for invocation.</para>
+        /// <para>If the compilation can't be avoided, just do it.</para>
+        /// </remarks>
+        /// <param name="method">The method to get the entrypoint of.</param>
+        /// <param name="handle">The <see cref="RuntimeMethodHandle"/> of <paramref name="method"/>. This
+        /// MUST be a valid <see cref="RuntimeMethodHandle"/> corresponding to <paramref name="method"/> if it is specified.</param>
+        /// <returns>A pointer to the real entrypoint of the method.</returns>
+        public IntPtr TryGetFunctionPointerWithoutCompile(MethodBase method, RuntimeMethodHandle handle = default);
 
         /// <summary>
         /// Compiles the provided method so that it has a native method body.

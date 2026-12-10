@@ -68,13 +68,18 @@ namespace MonoMod.Core.Platforms.Runtimes
             return ptr;
         }
 
-        public override unsafe IntPtr GetMethodEntryPoint(MethodBase method, RuntimeMethodHandle handle = default)
+        public override unsafe IntPtr GetMethodEntryPointInner(MethodBase method, bool tryCompile, RuntimeMethodHandle handle = default)
         {
             method = GetIdentifiable(method);
 
             if (handle == default)
             {
                 handle = GetMethodHandle(method);
+            }
+
+            if (!tryCompile)
+            {
+                return handle.GetFunctionPointer();
             }
 
             var didPrepare = false;

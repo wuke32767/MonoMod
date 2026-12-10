@@ -305,6 +305,37 @@ namespace MonoMod.RuntimeDetour
             internal SpinLock detourLock = new(true);
             internal int detourChainVersion;
 
+            Type t__Verifier = typeof(IExternalILVerifier);
+            internal static readonly ConcurrentDictionary<string, IExternalILVerifier> _ILVerifierCache = new();
+
+            private MethodInfo VerifiedGenerate(DynamicMethodDefinition dmd)
+            {
+                var method = dmd.Generate();
+                var verType = Switches.TryGetSwitchValue(Switches.ILVerifier, out var swValue) ? swValue as string : null;
+
+                if (verType is not null)
+                {
+                    _ILVerifierCache.GetOrAdd(verType, _ =>
+                    {
+                        var type = ReflectionHelper.GetType(verType) ?? throw new ArgumentException($"Could not find type {verType}");
+
+                        if (!t__Verifier.IsCompatible(type))
+                        {
+                            throw new ArgumentException($"Invalid ILVerifier type: {verType}. It should implement {t__Verifier}.");
+                        }
+                        return (IExternalILVerifier)Activator.CreateInstance(type)!;
+                    }).Verify(dmd, method);
+                }
+                else
+                {
+                    // compile the method in-band to throw for invalid code here
+                    // for default implementation
+                    PlatformTriple.Current.Compile(method);
+                }
+
+                return method;
+            }
+
             public void AddDetour(SingleManagedDetourState detour, bool takeLock = true)
             {
                 const int LastAction_None = 0;
@@ -620,10 +651,7 @@ namespace MonoMod.RuntimeDetour
                     InvokeManipulator(node, def);
                 }
 
-                var eoc = dmd.Generate();
-
-                // compile the method in-band to throw for invalid code here
-                PlatformTriple.Current.Compile(eoc);
+                var eoc = VerifiedGenerate(dmd);
 
                 // don't set EndOfChain until after the method successfully compiles, to ensure some semblance of consistenfy
                 Thread.MemoryBarrier();

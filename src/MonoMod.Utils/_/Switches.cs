@@ -168,6 +168,11 @@ namespace MonoMod
         /// <c>docs/Switches.md</c> for details.
         /// </summary>
         public const string DMDDumpTo = "DMDDumpTo";
+        /// <summary>
+        /// String. Specifies the backend to use for RuntimeDetour to verify ils. Refer to <c>docs/Switches.md</c> for
+        /// details.
+        /// </summary>
+        public const string ILVerifier = nameof(ILVerifier);
         #endregion
 
         /// <summary>

@@ -53,6 +53,8 @@ and `DMDType` and `DMDDumpTo` when it is being generated.
 - `DMDDumpTo` (`string`) - Sets the path for DMD bodies to be dumped to disk. This is best used with `DMDDebug`, as
   the `DynamicMethod` backend does not support dumps. The exact structure of the assemblies is up to the backend
   selected, but the assembly names always end with the name of the backend used.
+- `ILVerifier` (`string`) - Sets the backend to use for RuntimeDetour to verify ils. It may be the full type name of any verifier.
+  Verifier should implement `MonoMod.Utils.IExternalILVerifier`.
 
 ### Miscellaneous switches
 

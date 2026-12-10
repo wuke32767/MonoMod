@@ -154,9 +154,9 @@ namespace MonoMod.Core.Platforms.Runtimes
         [SuppressMessage("Design", "CA1031:Do not catch general exception types",
             Justification = "CreateDelegate throwing is expected and wanted, as it forces the method to be compiled. " +
             "We don't want those exceptions propagating higher up the stack though.")]
-        public virtual RuntimeMethodHandle GetMethodHandle(MethodBase method)
+        public virtual RuntimeMethodHandle GetMethodHandle(MethodBase method, bool tryCompile = true)
         {
-            var handle = GetMethodHandleCore(method);
+            var handle = GetMethodHandleCore(method, tryCompile);
 
             if (TryGetNonStubMethodHandle(handle, out var nonStub))
             {
@@ -169,17 +169,22 @@ namespace MonoMod.Core.Platforms.Runtimes
         [SuppressMessage("Design", "CA1031:Do not catch general exception types",
             Justification = "CreateDelegate() here will 100% always throw, but will (usually) compile the target method for us anyway." +
                             "We don't care about the exception, and want the sideeffect.")]
-        private RuntimeMethodHandle GetMethodHandleCore(MethodBase method)
+        private RuntimeMethodHandle GetMethodHandleCore(MethodBase method, bool tryCompile)
         {
             // Compile the method handle before getting our hands on the final method handle.
             if (method is DynamicMethod dm)
             {
-                if (TryGetDMHandle(dm, out var handle) && TryInvokeBclCompileMethod(handle))
+                if (TryGetDMHandle(dm, out var handle) && (!tryCompile || TryInvokeBclCompileMethod(handle)))
                 {
                     return handle;
                 }
                 else
                 {
+                    if (!tryCompile)
+                    {
+                        if (_DynamicMethod_m_method != null) // TODO: is this for Mono? Is there *any* .NET Framework/Core where this is the case?
+                            return (RuntimeMethodHandle)_DynamicMethod_m_method.GetValue(method)!;
+                    }
                     // This should work just fine.
                     // It abuses the fact that CreateDelegate first compiles the DynamicMethod, before creating the delegate and failing.
                     // Only side effect: It introduces a possible deadlock in f.e. tModLoader, which adds a FirstChanceException handler.
@@ -491,12 +496,16 @@ namespace MonoMod.Core.Platforms.Runtimes
             *m_wFlags |= 0x2000;
         }
 
-        public virtual IntPtr GetMethodEntryPoint(MethodBase method, RuntimeMethodHandle handle = default)
+        public IntPtr GetMethodEntryPoint(MethodBase method, RuntimeMethodHandle handle = default) => GetMethodEntryPointInner(method, true, handle);
+
+        public IntPtr TryGetFunctionPointerWithoutCompile(MethodBase method, RuntimeMethodHandle handle = default) => GetMethodEntryPointInner(method, false, handle);
+
+        public virtual IntPtr GetMethodEntryPointInner(MethodBase method, bool tryCompile, RuntimeMethodHandle handle = default)
         {
             method = GetIdentifiable(method);
 
             // note: if handle != GetMethodHandleCore(), then it's probably actually pointing to the real method and not an unboxing stub.
-            var handleIsDefaultReflectionHandle = handle == default || handle == GetMethodHandleCore(method);
+            var handleIsDefaultReflectionHandle = handle == default || handle == GetMethodHandleCore(method, tryCompile);
 
             if (handleIsDefaultReflectionHandle && method.IsVirtual && (method.DeclaringType?.IsValueType ?? false))
             {
@@ -528,7 +537,7 @@ namespace MonoMod.Core.Platforms.Runtimes
                 // Your typical method.
                 if (handle == default)
                 {
-                    handle = GetMethodHandle(method);
+                    handle = GetMethodHandle(method, tryCompile);
                 }
                 return handle.GetFunctionPointer();
             }

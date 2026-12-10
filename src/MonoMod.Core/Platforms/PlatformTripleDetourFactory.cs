@@ -496,7 +496,7 @@ namespace MonoMod.Core.Platforms
 
             var argumentMap = GetArgumentMap(src, dst);
             var realAbiTarget = triple.GetRealDetourTarget(src, dst, argumentMap);
-            var targetHandle = triple.Runtime.GetMethodHandle(realAbiTarget);
+            var targetHandle = triple.Runtime.GetMethodHandle(realAbiTarget, false);
 
             var detourBox = new OrdinaryManagedDetourBox(this,
                 src, srcHandle,
@@ -537,7 +537,7 @@ namespace MonoMod.Core.Platforms
                 Triple.Compile(SrcMethod, SrcMethodHandle);
                 walking = true;
                 var from = Triple.GetNativeMethodBody(SrcMethod, SrcMethodHandle);
-                Triple.Compile(RealDstMethod, RealDstMethodHandle);
+                //Triple.Compile(RealDstMethod, RealDstMethodHandle);
                 var to = RealDstMethodHandle.GetFunctionPointer();
 
                 srcPin = Triple.PinMethodIfNeeded(SrcMethod);
@@ -667,7 +667,7 @@ namespace MonoMod.Core.Platforms
 
             // build the normal real target
             var realNormalTarget = triple.GetRealDetourTarget(src, normalDst, normalArgMap);
-            var realNormalTargetHandle = triple.Runtime.GetMethodHandle(realNormalTarget);
+            var realNormalTargetHandle = triple.Runtime.GetMethodHandle(realNormalTarget, false);
 
             var detourBox = new AsyncManagedDetourBox(this,
                 src, srcAsyncInfo,
@@ -746,7 +746,7 @@ namespace MonoMod.Core.Platforms
                 Triple.Compile(SrcMethod, SrcAsyncInfo.NormalVariant);
                 var normalFrom = Triple.GetNativeMethodBody(SrcMethod, SrcAsyncInfo.NormalVariant);
 
-                Triple.Compile(NormalRealDst, NormalRealDstHandle);
+                //Triple.Compile(NormalRealDst, NormalRealDstHandle);
                 var normalTo = NormalRealDstHandle.GetFunctionPointer();
 
                 var srcPin = Triple.PinMethodIfNeeded(SrcMethod);
@@ -765,7 +765,7 @@ namespace MonoMod.Core.Platforms
                 Triple.Compile(SrcMethod, SrcAsyncInfo.AsyncVariant);
                 var asyncFrom = Triple.GetNativeMethodBody(SrcMethod, SrcAsyncInfo.AsyncVariant);
 
-                Triple.Compile(realTarget, realHandle);
+                //Triple.Compile(realTarget, realHandle);
                 var asyncTo = realHandle.GetFunctionPointer();
 
                 // NOTE: we generate the variants BEFORE applying the detours to avoid half-applied detours if creating

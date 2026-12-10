@@ -257,6 +257,8 @@ namespace MonoMod.Core.Platforms.Runtimes
         private static readonly FieldInfo _DynamicMethod_mhandle =
             typeof(DynamicMethod).GetField("mhandle", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
+        public RuntimeMethodHandle GetMethodHandle(MethodBase method, bool _) => GetMethodHandle(method);
+
         public RuntimeMethodHandle GetMethodHandle(MethodBase method)
         {
             // Compile the method handle before getting our hands on the final method handle.
@@ -485,5 +487,7 @@ namespace MonoMod.Core.Platforms.Runtimes
         {
             throw new NotSupportedException();
         }
+
+        public IntPtr TryGetFunctionPointerWithoutCompile(MethodBase method, RuntimeMethodHandle handle = default) => GetMethodEntryPoint(method, handle);
     }
 }

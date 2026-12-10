@@ -69,12 +69,17 @@ namespace MonoMod.Core.Platforms.Runtimes
             return ptr;
         }
 
-        public override unsafe IntPtr GetMethodEntryPoint(MethodBase method, RuntimeMethodHandle handle = default)
+        public override unsafe IntPtr GetMethodEntryPointInner(MethodBase method, bool tryCompile, RuntimeMethodHandle handle = default)
         {
             method = GetIdentifiable(method);
             if (handle == default)
             {
-                handle = GetMethodHandle(method);
+                handle = GetMethodHandle(method, tryCompile);
+            }
+
+            if (!tryCompile)
+            {
+                return handle.GetFunctionPointer();
             }
 
             var didPrepare = false;
@@ -172,7 +177,7 @@ namespace MonoMod.Core.Platforms.Runtimes
         {
             if (handle == default)
             {
-                handle = GetMethodHandle(method);
+                handle = GetMethodHandle(method, false);
             }
 
             var md = (V110.MethodDesc*)handle.Value;
@@ -310,7 +315,7 @@ namespace MonoMod.Core.Platforms.Runtimes
             // note: all CoreCLR ABIs treat the return register as caller-preserve unconditionally.
             // It is therefore safe for us to simply call the target as `void`-returning
             il.Emit(OpCodes.Tailcall);
-            il.EmitCalli(OpCodes.Calli, CallingConventions.Standard, 
+            il.EmitCalli(OpCodes.Calli, CallingConventions.Standard,
                 dropReturn ? typeof(void) : toAbi.AbiReturn,
                 toArgTypes, null);
             il.Emit(OpCodes.Ret);
