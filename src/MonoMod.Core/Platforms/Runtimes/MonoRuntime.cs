@@ -488,6 +488,9 @@ namespace MonoMod.Core.Platforms.Runtimes
             throw new NotSupportedException();
         }
 
-        public IntPtr TryGetFunctionPointerWithoutCompile(MethodBase method, RuntimeMethodHandle handle = default) => GetMethodEntryPoint(method, handle);
+        public IntPtr TryGetFunctionPointerWithoutCompile(MethodBase method, RuntimeMethodHandle handle = default)
+        {
+            return method.GetLdftnPointer();
+        }
     }
 }
